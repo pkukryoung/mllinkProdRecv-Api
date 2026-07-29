@@ -1,0 +1,2 @@
+### b2bmall 상품 수정
+GET http://localhost:8080/api/v1/b2bmall/updatefind_keyset_get?V_DOME=shopprodinfo_ownerclan&V_PAGE=1&V_EDATE=2026-04-13 23:59:59&V_SDATE=2026-04-13 00:00:00&V_LIMIT=1000

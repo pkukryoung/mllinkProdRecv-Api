@@ -14,6 +14,9 @@ public class ProductResultDto {
     public String total_count;
     public String total_page;
     public String mb_point;
-    public List<ProductItemDto> items;
+    public List<ProductItemDto> items; 
+    public String next_reg_datetime;
+    public String next_up_datetime;
+    public String next_icode;
     public boolean hasNext;
 }

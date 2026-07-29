@@ -70,6 +70,7 @@ public class CategoryController {
     public CategoryInf.ResponseMallCategoryList MallCategorySearch(@RequestParam String shopcd, String page) {
 
         int startPage =  (Integer.parseInt(page) * 1000) == 0 ? 0 : (Integer.parseInt(page) * 1000);
+
         List<CategoryInf.ResponseMallCategory> mallCategoryList = categoryMapper.findByMallCategory(shopcd, startPage);
         int totalpage = 0;
         int totalcount = 0;
@@ -104,7 +105,6 @@ public class CategoryController {
                 .total_page(Integer.toString(totalpage))
                 .prodAttrList(prodAttrList)
                 .build();
-
     }
 
     @GetMapping("searchProdAttrNM")

@@ -45,4 +45,6 @@ public class ProductItemDto {
     private String is_overseas;
     private String is_h_food;   // 건강기능식품 1: 포함, 0 : 해당없음
     private String is_medical;  // 의료용품  1: 포함, 0 : 해당없음
+    private String model;  // 모델
 }
+

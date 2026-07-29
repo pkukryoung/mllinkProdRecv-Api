@@ -26,10 +26,7 @@ public interface CategoryMapper {
 
     @Select("SELECT count(*) FROM SHOPCATEGORYS WHERE SHOPCD=#{shopcd}")
     int findByMallCategoryTotalPage(@Param("shopcd") String shopcd);
-
-
-
-
+    
     @Select("SELECT ATTRCD, ATTRNM, FLAGDEFT, LOTTECD, NAVERCD, DOSINCD, TMONCD, KAKAOCD, MELCHICD FROM PRODATTR LIMIT 1000 OFFSET #{page} ")
     List<ProdAttrInf.ResponseProdAttrInf> findByProdAttr(@Param("page") int page);
 

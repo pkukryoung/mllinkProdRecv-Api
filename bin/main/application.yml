@@ -1,0 +1,118 @@
+server:
+  port: 8443
+  ssl: # 개인인증서 설치
+    enabled: true
+    key-store: keystore.p12
+    key-store-password: mac7564!!
+    key-store-type: PKCS12
+    key-alias: bns-ssl
+  forward-headers-strategy: framework
+
+##  root@mlink.kdjsystem.com DB
+## park 20250428 PgBouncer      
+## 20260410 실제 배포할 떄 mlink.kdjsystem.com 쓸 때 주석해제 하고 사용해야함
+# spring:
+#  datasource:
+#    driver-class-name: org.postgresql.Driver
+#    url: jdbc:postgresql://127.0.0.1:6432/pgtest2
+#    username: pooluser
+#    password: 1111
+#    hikari:
+#      schema: mlinkdw
+
+# 디버깅 테스트용
+# spring:
+#   datasource:
+#     driver-class-name: org.postgresql.Driver
+#     url: jdbc:postgresql://mlink.kdjsystem.com:6432/pgtest2?prepareThreshold=0
+#     username: pooluser
+#     password: 1111
+#     hikari:
+#       schema: mlinkdw
+#       maximum-pool-size: 80
+#       minimum-idle: 20
+#       idle-timeout: 60000
+#       connection-timeout: 3000
+#       max-lifetime: 1800000
+
+#
+# park 20260228
+# 서버연결방식 변경 반드시 동일서버에서 실행시 적용 
+# spring:
+#   datasource:
+#     driver-class-name: org.postgresql.Driver
+#     url: jdbc:postgresql:///pgtest2?host=/var/run/pgbouncer&port=6432&prepareThreshold=0
+#     username: pooluser
+#     password: 1111
+#     hikari:
+#       schema: mlinkdw
+#       maximum-pool-size: 40
+#       minimum-idle: 10
+#       idle-timeout: 60000
+#       connection-timeout: 3000
+#       max-lifetime: 1800000     
+
+
+# 배포용
+## 20260410 실제 배포할 떄 http://api.sellmall.co.kr:8080 // itsm3 쓸 때 주석해제 하고 사용해야함
+spring:
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://149.202.61.64:6432/pgtest2?prepareThreshold=0
+    username: pooluser
+    password: 1111 
+
+
+# 테스트용
+# spring:
+#  datasource:
+#    driver-class-name: org.postgresql.Driver
+#    url: jdbc:postgresql://mlink.kdjsystem.com:5433/pgtest2
+#    username: admin
+#    password: mac7564
+#    hikari:
+#      schema: mlinkdw
+
+#logging
+
+##  root@dw.kdjsystem.com DB
+#spring:
+#  datasource:
+#    driver-class-name: com.mysql.cj.jdbc.Driver
+#    url: jdbc:mysql://dw.kdjsystem.com:3306/mlinkdw?characterEncoding=UTF-8&serverTimezone=UTC&useSSL=false&autoReconnect=true&failOverReadOnly=false&maxReconnects=10
+#    username: root
+#    password: mac7564
+#
+#  jpa:
+#    database: mysql
+#    database-platform: org.hibernate.dialect.MySQL8Dialect
+#    hibernate:
+#      ddl-auto: none
+##      naming:
+##        strategy: org.hibernate.cfg.ImprovedNamingStrategy
+##        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+#    properties:
+#      hibernate:
+#        # show_sql: true
+#        format_sql: true
+
+logging.level:
+  org.hibernate.SQL: debug
+  org.hibernate.type: trace
+  org.springframework.web.servlet.PageNotFound: error
+  org.springframework.security.web.firewall: warn
+  org.apache.catalina.core.ContainerBase: warn
+
+
+springdoc:
+  api-docs:
+    groups:
+      enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    displayRequestDuration: true
+    groups-order: DESC
+
+damo:
+  scpdb:
+    iniPath: /damo_bascp/scpdb_agent.ini

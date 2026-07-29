@@ -58,6 +58,9 @@ dependencies {
 	testImplementation('org.springframework.boot:spring-boot-starter-test') {
 		exclude group: 'org.junit.vintage', module: 'junit-vintage-engine'
 	}
+	// // 암호화
+	implementation files("${projectDir}/lib/CryptorLib.jar")
+    implementation files("${projectDir}/lib/scpdb.jar")
 }
 
 test {

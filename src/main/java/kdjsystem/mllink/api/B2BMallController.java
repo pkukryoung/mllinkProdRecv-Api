@@ -1,19 +1,26 @@
 package kdjsystem.mllink.api;
 
 import kdjsystem.mllink.dto.b2bmall.ProductItemDto;
+import kdjsystem.mllink.dto.b2bmall.WinnerResultDto;
 import kdjsystem.mllink.dto.b2bmall.ProductResultDto;
-import kdjsystem.mllink.dto.sms.SmsInf;
-import kdjsystem.mllink.dto.user.UserInf;
 import kdjsystem.mllink.mapper.B2BMallMapper;
+import kdjsystem.mllink.web.HttpCacheControl;
+import kdjsystem.mllink.service.WinnerService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
+
 import java.util.*;
 
 @RestController
@@ -23,6 +30,9 @@ import java.util.*;
 @RequestMapping("/api/v1/b2bmall/")
 public class B2BMallController {
     final B2BMallMapper b2BMallMapper;
+    final ObjectMapper objectMapper;
+    private final WinnerService winnerService;
+    
     public String isNullString(Object val){
         return (val ==null)?"" :val.toString();
     }
@@ -36,8 +46,238 @@ public class B2BMallController {
         }
     }
 
-    @PostMapping("find")
-    public ProductResultDto find(@RequestBody @Valid Map<String, Object> parmaters)
+    @PostMapping("find_keyset")
+    public ProductResultDto find_keyset(@RequestBody @Valid Map<String, Object> parmaters) {
+        try {
+            //update
+            HashMap<String, Object> in_parmaters = new HashMap<>();
+            in_parmaters.put("V_DOME", isNullString(parmaters.get("V_DOME")));
+            in_parmaters.put("V_SDATE", isNullString(parmaters.get("V_SDATE")));
+            in_parmaters.put("V_EDATE", isNullString(parmaters.get("V_EDATE")));
+            in_parmaters.put("V_CID_TYPE", isNullString(parmaters.get("V_CID_TYPE")));
+            in_parmaters.put("V_ES_CODE", isNullString(parmaters.get("V_ES_CODE")));
+            in_parmaters.put("V_MIN_AMOUNT", isNullIntParse(parmaters.get("V_MIN_AMOUNT")));
+            in_parmaters.put("V_MAX_AMOUNT", isNullIntParse(parmaters.get("V_MAX_AMOUNT")));
+            in_parmaters.put("V_DELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MIN")));//배송비
+            in_parmaters.put("V_DELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MAX")));//배송비
+            in_parmaters.put("V_RDELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MIN")));//반품배송비
+            in_parmaters.put("V_RDELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MAX")));//반품배송비
+            in_parmaters.put("V_IS_OVERSEAS", isNullString(parmaters.get("V_IS_OVERSEAS")));//해외직배송유무
+            in_parmaters.put("V_LIST_OPTION_USE", isNullString(parmaters.get("V_LIST_OPTION_USE")));//옵션유무
+            in_parmaters.put("V_VENDER_M_CODE_TYPE", isNullString(parmaters.get("V_VENDER_M_CODE_TYPE")));
+            in_parmaters.put("V_VENDER_M_CODE", isNullString(parmaters.get("V_VENDER_M_CODE")));
+            in_parmaters.put("V_ICODE_TYPE", isNullString(parmaters.get("V_ICODE_TYPE")));
+            in_parmaters.put("V_ICODE_ARR", isNullString(parmaters.get("V_ICODE_ARR")));
+            in_parmaters.put("V_Q", isNullString(parmaters.get("V_Q")));
+            in_parmaters.put("V_IS_TAX", isNullString(parmaters.get("V_IS_TAX")));
+            in_parmaters.put("V_IS_RETURN", isNullString(parmaters.get("V_IS_RETURN")));
+            in_parmaters.put("V_IS_LIMIT", isNullString(parmaters.get("V_IS_LIMIT")));
+            in_parmaters.put("V_DELIVERY_TYPE", isNullString(parmaters.get("V_DELIVERY_TYPE")));
+            in_parmaters.put("V_ADULT", isNullString(parmaters.get("V_ADULT")));
+            in_parmaters.put("V_STATUS", isNullString(parmaters.get("V_STATUS")));
+            in_parmaters.put("V_IS_MEDICAL", isNullString(parmaters.get("V_IS_MEDICAL")));
+            in_parmaters.put("V_IS_H_FOOD", isNullString(parmaters.get("V_IS_H_FOOD")));
+            in_parmaters.put("V_PAGE", isNullIntParse(parmaters.get("V_PAGE")));
+            in_parmaters.put("V_VENDER_GRADE", isNullString(parmaters.get("V_VENDER_GRADE")));
+            in_parmaters.put("V_DELIVERY_AVG", isNullString(parmaters.get("V_DELIVERY_AVG")));
+
+            int page = isNullIntParse(parmaters.get("V_PAGE"));
+            int togalpage = 0;
+            double totalcount = 0;
+            int count = 0;
+            int limit = 1000;
+
+            if (page == 1) {
+                if (isHFoodAndMedical(isNullString(parmaters.get("V_DOME")))) {
+                    totalcount = b2BMallMapper.countHFoodAndMedical(in_parmaters);
+                } else {
+                    totalcount = b2BMallMapper.count(in_parmaters);
+                }
+                count = (int) totalcount;
+                togalpage = (int) Math.ceil((totalcount)/1000);
+            }
+
+            String lastRegDatetime = isNullString(parmaters.get("V_LAST_REG_DATETIME"));
+            String lastIcode = isNullString(parmaters.get("V_LAST_ICODE"));
+            in_parmaters.put("V_LAST_REG_DATETIME", lastRegDatetime.isEmpty() ? null : lastRegDatetime);
+            in_parmaters.put("V_LAST_ICODE", lastIcode.isEmpty() ? null : lastIcode);
+            in_parmaters.put("V_LIMIT", limit);
+
+            List<ProductItemDto>  items;
+            if (isHFoodAndMedical(isNullString(parmaters.get("V_DOME")))) {
+                items = b2BMallMapper.findHFoodAndMedical_keyset(in_parmaters);
+            } else {
+                items = b2BMallMapper.find_keyset(in_parmaters);
+            }
+
+            boolean hasNext = false;
+
+            if (items.size() > limit) {
+                hasNext = true;
+                items = items.subList(0, limit);
+            }
+
+            String nextRegDatetime = null;
+            String nextIcode = null;
+
+            if (!items.isEmpty()) {
+                ProductItemDto last = items.get(items.size() - 1);
+                nextRegDatetime = last.getReg_datetime();
+                nextIcode = last.getIcode();
+            }
+
+            if (items == null || items.size() == 0) {
+                items = new ArrayList<>();
+                items.add(new ProductItemDto());
+
+                return ProductResultDto.builder()
+                        .total_count("0")
+                        .total_page("0")
+                        .current_page(isNullString(in_parmaters.get("V_PAGE")))
+                        .message("0")
+                        .items(items)
+                        .hasNext(hasNext)
+                        .next_reg_datetime(nextRegDatetime)
+                        .next_icode(nextIcode)
+                        .build();
+            } else {
+                return ProductResultDto.builder()
+                        .total_count(isNullString(count))
+                        .total_page(isNullString(togalpage))
+                        .current_page(isNullString(in_parmaters.get("V_PAGE")))
+                        .message("1")
+                        .items(items)
+                        .hasNext(hasNext)
+                        .next_reg_datetime(nextRegDatetime)
+                        .next_icode(nextIcode)
+                        .build();
+            }
+
+        } catch (Exception ex) {
+            return ProductResultDto.builder()
+                    .message(ex.getMessage())
+                    .build();
+        }
+    }
+
+    @GetMapping("find_keyset_get")
+    public ProductResultDto find_keyset_get(@RequestParam Map<String, Object> parmaters,
+                                            HttpServletResponse response) {
+        try {
+            HttpCacheControl.setDefault(response);
+            //update
+            HashMap<String, Object> in_parmaters = new HashMap<>();
+            in_parmaters.put("V_DOME", isNullString(parmaters.get("V_DOME")));
+            in_parmaters.put("V_SDATE", isNullString(parmaters.get("V_SDATE")));
+            in_parmaters.put("V_EDATE", isNullString(parmaters.get("V_EDATE")));
+            in_parmaters.put("V_CID_TYPE", isNullString(parmaters.get("V_CID_TYPE")));
+            in_parmaters.put("V_ES_CODE", isNullString(parmaters.get("V_ES_CODE")));
+            in_parmaters.put("V_MIN_AMOUNT", isNullIntParse(parmaters.get("V_MIN_AMOUNT")));
+            in_parmaters.put("V_MAX_AMOUNT", isNullIntParse(parmaters.get("V_MAX_AMOUNT")));
+            in_parmaters.put("V_DELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MIN")));//배송비
+            in_parmaters.put("V_DELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MAX")));//배송비
+            in_parmaters.put("V_RDELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MIN")));//반품배송비
+            in_parmaters.put("V_RDELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MAX")));//반품배송비
+            in_parmaters.put("V_IS_OVERSEAS", isNullString(parmaters.get("V_IS_OVERSEAS")));//해외직배송유무
+            in_parmaters.put("V_LIST_OPTION_USE", isNullString(parmaters.get("V_LIST_OPTION_USE")));//옵션유무
+            in_parmaters.put("V_VENDER_M_CODE_TYPE", isNullString(parmaters.get("V_VENDER_M_CODE_TYPE")));
+            in_parmaters.put("V_VENDER_M_CODE", isNullString(parmaters.get("V_VENDER_M_CODE")));
+            in_parmaters.put("V_ICODE_TYPE", isNullString(parmaters.get("V_ICODE_TYPE")));
+            in_parmaters.put("V_ICODE_ARR", isNullString(parmaters.get("V_ICODE_ARR")));
+            in_parmaters.put("V_Q", isNullString(parmaters.get("V_Q")));
+            in_parmaters.put("V_IS_TAX", isNullString(parmaters.get("V_IS_TAX")));
+            in_parmaters.put("V_IS_RETURN", isNullString(parmaters.get("V_IS_RETURN")));
+            in_parmaters.put("V_IS_LIMIT", isNullString(parmaters.get("V_IS_LIMIT")));
+            in_parmaters.put("V_DELIVERY_TYPE", isNullString(parmaters.get("V_DELIVERY_TYPE")));
+            in_parmaters.put("V_ADULT", isNullString(parmaters.get("V_ADULT")));
+            in_parmaters.put("V_STATUS", isNullString(parmaters.get("V_STATUS")));
+            in_parmaters.put("V_IS_MEDICAL", isNullString(parmaters.get("V_IS_MEDICAL")));
+            in_parmaters.put("V_IS_H_FOOD", isNullString(parmaters.get("V_IS_H_FOOD")));
+            in_parmaters.put("V_PAGE", isNullIntParse(parmaters.get("V_PAGE")));
+            in_parmaters.put("V_VENDER_GRADE", isNullString(parmaters.get("V_VENDER_GRADE")));
+            in_parmaters.put("V_DELIVERY_AVG", isNullString(parmaters.get("V_DELIVERY_AVG")));
+
+            int page = isNullIntParse(parmaters.get("V_PAGE"));
+            int togalpage = 0;
+            double totalcount = 0;
+            int count = 0;
+            int limit = 1000;
+
+            if (page == 1) {
+                if (isHFoodAndMedical(isNullString(parmaters.get("V_DOME")))) {
+                    totalcount = b2BMallMapper.countHFoodAndMedical(in_parmaters);
+                } else {
+                    totalcount = b2BMallMapper.count(in_parmaters);
+                }
+                count = (int) totalcount;
+                togalpage = (int) Math.ceil((totalcount)/1000);
+            }
+
+            String lastRegDatetime = isNullString(parmaters.get("V_LAST_REG_DATETIME"));
+            String lastIcode = isNullString(parmaters.get("V_LAST_ICODE"));
+            in_parmaters.put("V_LAST_REG_DATETIME", lastRegDatetime.isEmpty() ? null : lastRegDatetime);
+            in_parmaters.put("V_LAST_ICODE", lastIcode.isEmpty() ? null : lastIcode);
+            in_parmaters.put("V_LIMIT", limit);
+
+            List<ProductItemDto>  items;
+            if (isHFoodAndMedical(isNullString(parmaters.get("V_DOME")))) {
+                items = b2BMallMapper.findHFoodAndMedical_keyset(in_parmaters);
+            } else {
+                items = b2BMallMapper.find_keyset(in_parmaters);
+            }
+
+            boolean hasNext = false;
+
+            if (items.size() > limit) {
+                hasNext = true;
+                items = items.subList(0, limit);
+            }
+
+            String nextRegDatetime = null;
+            String nextIcode = null;
+
+            if (!items.isEmpty()) {
+                ProductItemDto last = items.get(items.size() - 1);
+                nextRegDatetime = last.getReg_datetime();
+                nextIcode = last.getIcode();
+            }
+
+            if (items == null || items.size() == 0) {
+                items = new ArrayList<>();
+                items.add(new ProductItemDto());
+
+                return ProductResultDto.builder()
+                        .total_count("0")
+                        .total_page("0")
+                        .current_page(isNullString(in_parmaters.get("V_PAGE")))
+                        .message("0")
+                        .items(items)
+                        .hasNext(hasNext)
+                        .next_reg_datetime(nextRegDatetime)
+                        .next_icode(nextIcode)
+                        .build();
+            } else {
+                return ProductResultDto.builder()
+                        .total_count(isNullString(count))
+                        .total_page(isNullString(togalpage))
+                        .current_page(isNullString(in_parmaters.get("V_PAGE")))
+                        .message("1")
+                        .items(items)
+                        .hasNext(hasNext)
+                        .next_reg_datetime(nextRegDatetime)
+                        .next_icode(nextIcode)
+                        .build();
+            }
+
+        } catch (Exception ex) {
+            return ProductResultDto.builder()
+                    .message(ex.getMessage())
+                    .build();
+        }
+    }
+
+    @PostMapping("find_winner_keyset")
+    public ProductResultDto find_winner_keyset(@RequestBody @Valid Map<String, Object> parmaters)
     {
         try {
             //update
@@ -69,28 +309,55 @@ public class B2BMallController {
             in_parmaters.put("V_IS_MEDICAL", isNullString(parmaters.get("V_IS_MEDICAL")));
             in_parmaters.put("V_IS_H_FOOD", isNullString(parmaters.get("V_IS_H_FOOD")));
             in_parmaters.put("V_PAGE", isNullIntParse(parmaters.get("V_PAGE")));
-
+            in_parmaters.put("V_VENDER_GRADE", isNullString(parmaters.get("V_VENDER_GRADE")));
+            in_parmaters.put("V_DELIVERY_AVG", isNullString(parmaters.get("V_DELIVERY_AVG")));
 
             int page = isNullIntParse(parmaters.get("V_PAGE"));
             int togalpage = 0;
             double totalcount = 0;
-            int count = 0;
+            int count = 0; 
+            int limit = 1000;
+
             if(page==1) {
                 if(isHFoodAndMedical(isNullString(parmaters.get("V_DOME")))) {
-                    totalcount = b2BMallMapper.countHFoodAndMedical(in_parmaters);
+                    totalcount = b2BMallMapper.countHFoodAndMedicalWinner(in_parmaters);
                 }else{
-                    totalcount = b2BMallMapper.count(in_parmaters);
+                    totalcount = b2BMallMapper.countWinner(in_parmaters);
                 }
                 count = (int) totalcount;
                 togalpage = (int) Math.ceil((totalcount)/1000);
 
             }
+
+            String lastRegDatetime = isNullString(parmaters.get("V_LAST_REG_DATETIME"));
+            String lastIcode = isNullString(parmaters.get("V_LAST_ICODE"));
+            in_parmaters.put("V_LAST_REG_DATETIME", lastRegDatetime.isEmpty() ? null : lastRegDatetime);
+            in_parmaters.put("V_LAST_ICODE", lastIcode.isEmpty() ? null : lastIcode);
+            in_parmaters.put("V_LIMIT", limit);
+
             List<ProductItemDto>  items;
             if(isHFoodAndMedical(isNullString(parmaters.get("V_DOME")))){
-                items = b2BMallMapper.findHFoodAndMedical(in_parmaters);
+                items = b2BMallMapper.findHFoodAndMedicalWinnerKeyset(in_parmaters);
             }else{
-                items = b2BMallMapper.find(in_parmaters);
+                items = b2BMallMapper.findWinnerKeyset(in_parmaters);
             }
+
+            boolean hasNext = false;
+
+            if (items.size() > limit) {
+                hasNext = true;
+                items = items.subList(0, limit);
+            }
+
+            String nextRegDatetime = null;
+            String nextIcode = null;
+
+            if (!items.isEmpty()) {
+                ProductItemDto last = items.get(items.size() - 1);
+                nextRegDatetime = last.getReg_datetime();
+                nextIcode = last.getIcode();
+            }
+            
             if(items==null ||  items.size() == 0){
                 items = new ArrayList<>();
                 items.add(new ProductItemDto());
@@ -100,6 +367,9 @@ public class B2BMallController {
                         .current_page(isNullString(in_parmaters.get("V_PAGE")))
                         .message("0")
                         .items(items)
+                        .hasNext(hasNext)
+                        .next_reg_datetime(nextRegDatetime)
+                        .next_icode(nextIcode)
                         .build();
             }else {
                 return   ProductResultDto.builder()
@@ -108,6 +378,127 @@ public class B2BMallController {
                         .current_page(isNullString(in_parmaters.get("V_PAGE")))
                         .message("1")
                         .items(items)
+                        .hasNext(hasNext)
+                        .next_reg_datetime(nextRegDatetime)
+                        .next_icode(nextIcode)
+                        .build();
+            }
+
+        }catch (Exception ex){
+            return   ProductResultDto.builder()
+                    .message(ex.getMessage()).build();
+
+        }
+    }
+
+    // GET /api/v1/b2bmall/find_winner_keyset_get?... 
+    @GetMapping("find_winner_keyset_get")
+    public ProductResultDto find_winner_keyset_get(@RequestParam Map<String, Object> parmaters,
+                                                   HttpServletResponse response)
+    {
+        try {
+            HttpCacheControl.setDefault(response);
+            //update
+            HashMap<String, Object> in_parmaters = new HashMap<>();
+            in_parmaters.put("V_DOME", isNullString(parmaters.get("V_DOME")));
+            in_parmaters.put("V_SDATE", isNullString(parmaters.get("V_SDATE")));
+            in_parmaters.put("V_EDATE", isNullString(parmaters.get("V_EDATE")));
+            in_parmaters.put("V_CID_TYPE", isNullString(parmaters.get("V_CID_TYPE")));
+            in_parmaters.put("V_ES_CODE", isNullString(parmaters.get("V_ES_CODE")));
+            in_parmaters.put("V_MIN_AMOUNT", isNullIntParse(parmaters.get("V_MIN_AMOUNT")));
+            in_parmaters.put("V_MAX_AMOUNT", isNullIntParse(parmaters.get("V_MAX_AMOUNT")));
+            in_parmaters.put("V_DELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MIN")));//배송비
+            in_parmaters.put("V_DELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MAX")));//배송비
+            in_parmaters.put("V_RDELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MIN")));//반품배송비
+            in_parmaters.put("V_RDELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MAX")));//반품배송비
+            in_parmaters.put("V_IS_OVERSEAS", isNullString(parmaters.get("V_IS_OVERSEAS")));//해외직배송유무
+            in_parmaters.put("V_LIST_OPTION_USE", isNullString(parmaters.get("V_LIST_OPTION_USE")));//옵션유무
+            in_parmaters.put("V_VENDER_M_CODE_TYPE", isNullString(parmaters.get("V_VENDER_M_CODE_TYPE")));
+            in_parmaters.put("V_VENDER_M_CODE", isNullString(parmaters.get("V_VENDER_M_CODE")));
+            in_parmaters.put("V_ICODE_TYPE", isNullString(parmaters.get("V_ICODE_TYPE")));
+            in_parmaters.put("V_ICODE_ARR", isNullString(parmaters.get("V_ICODE_ARR")));
+            in_parmaters.put("V_Q", isNullString(parmaters.get("V_Q")));
+            in_parmaters.put("V_IS_TAX", isNullString(parmaters.get("V_IS_TAX")));
+            in_parmaters.put("V_IS_RETURN", isNullString(parmaters.get("V_IS_RETURN")));
+            in_parmaters.put("V_IS_LIMIT", isNullString(parmaters.get("V_IS_LIMIT")));
+            in_parmaters.put("V_DELIVERY_TYPE", isNullString(parmaters.get("V_DELIVERY_TYPE")));
+            in_parmaters.put("V_ADULT", isNullString(parmaters.get("V_ADULT")));
+            in_parmaters.put("V_STATUS", isNullString(parmaters.get("V_STATUS")));
+            in_parmaters.put("V_IS_MEDICAL", isNullString(parmaters.get("V_IS_MEDICAL")));
+            in_parmaters.put("V_IS_H_FOOD", isNullString(parmaters.get("V_IS_H_FOOD")));
+            in_parmaters.put("V_PAGE", isNullIntParse(parmaters.get("V_PAGE")));
+            in_parmaters.put("V_VENDER_GRADE", isNullString(parmaters.get("V_VENDER_GRADE")));
+            in_parmaters.put("V_DELIVERY_AVG", isNullString(parmaters.get("V_DELIVERY_AVG")));
+
+            int page = isNullIntParse(parmaters.get("V_PAGE"));
+            int togalpage = 0;
+            double totalcount = 0;
+            int count = 0;
+            int limit = 1000;
+
+            if(page==1) {
+                if(isHFoodAndMedical(isNullString(parmaters.get("V_DOME")))) {
+                    totalcount = b2BMallMapper.countHFoodAndMedicalWinner(in_parmaters);
+                }else{
+                    totalcount = b2BMallMapper.countWinner(in_parmaters);
+                }
+                count = (int) totalcount;
+                togalpage = (int) Math.ceil((totalcount)/1000);
+
+            }
+
+            String lastRegDatetime = isNullString(parmaters.get("V_LAST_REG_DATETIME"));
+            String lastIcode = isNullString(parmaters.get("V_LAST_ICODE"));
+            in_parmaters.put("V_LAST_REG_DATETIME", lastRegDatetime.isEmpty() ? null : lastRegDatetime);
+            in_parmaters.put("V_LAST_ICODE", lastIcode.isEmpty() ? null : lastIcode);
+            in_parmaters.put("V_LIMIT", limit);
+
+            List<ProductItemDto>  items;
+            if(isHFoodAndMedical(isNullString(parmaters.get("V_DOME")))){
+                items = b2BMallMapper.findHFoodAndMedicalWinnerKeyset(in_parmaters);
+            }else{
+                items = b2BMallMapper.findWinnerKeyset(in_parmaters);
+            }
+
+            boolean hasNext = false;
+
+            if (items.size() > limit) {
+                hasNext = true;
+                items = items.subList(0, limit);
+            }
+
+            String nextRegDatetime = null;
+            String nextIcode = null;
+
+            if (!items.isEmpty()) {
+                ProductItemDto last = items.get(items.size() - 1);
+                nextRegDatetime = last.getReg_datetime();
+                nextIcode = last.getIcode();
+            }
+
+            if(items==null ||  items.size() == 0){
+                items = new ArrayList<>();
+                items.add(new ProductItemDto());
+                return   ProductResultDto.builder()
+                        .total_count("0")
+                        .total_page("0")
+                        .current_page(isNullString(in_parmaters.get("V_PAGE")))
+                        .message("0")
+                        .items(items)
+                        .hasNext(hasNext)
+                        .next_reg_datetime(nextRegDatetime)
+                        .next_icode(nextIcode)
+                        .build();
+            }else {
+                return   ProductResultDto.builder()
+                        .total_count(isNullString(count))
+                        .total_page(isNullString(togalpage))
+                        .current_page(isNullString(in_parmaters.get("V_PAGE")))
+                        .message("1")
+                        .items(items)
+                        .hasNext(hasNext)
+                        .next_reg_datetime(nextRegDatetime)
+                        .next_icode(nextIcode)
                         .build();
             }
 
@@ -177,6 +568,240 @@ public class B2BMallController {
             return ProductResultDto.builder()
                     .message(ex.getMessage()).build();
 
+        }
+    }
+
+    @PostMapping("updatefind_keyset")
+    public ProductResultDto updatefind_keyset(@RequestBody @Valid Map<String, Object> parmaters) {
+        try {
+            //update
+            HashMap<String, Object> in_parmaters = new HashMap<>();
+            in_parmaters.put("V_DOME", isNullString(parmaters.get("V_DOME")));
+            in_parmaters.put("V_SDATE", isNullString(parmaters.get("V_SDATE")));
+            in_parmaters.put("V_EDATE", isNullString(parmaters.get("V_EDATE")));
+            in_parmaters.put("V_PAGE", isNullIntParse(parmaters.get("V_PAGE")));
+
+            int page = isNullIntParse(parmaters.get("V_PAGE"));
+            int togalpage = 0;
+            double totalcount = 0;
+            int count = 0;
+            int limit = 1000;
+
+            if (page == 1) {
+                totalcount = b2BMallMapper.updatecount(in_parmaters);
+                count = (int) totalcount;
+                togalpage = (int) Math.ceil((totalcount) / 1000);
+            }
+
+            String lastUpDatetime = isNullString(parmaters.get("V_LAST_UP_DATETIME"));
+            String lastIcode = isNullString(parmaters.get("V_LAST_ICODE"));
+            in_parmaters.put("V_LAST_UP_DATETIME", lastUpDatetime.isEmpty() ? null : lastUpDatetime);
+            in_parmaters.put("V_LAST_ICODE", lastIcode.isEmpty() ? null : lastIcode);
+            in_parmaters.put("V_LIMIT", limit);
+
+            List<ProductItemDto> items = new ArrayList<>();
+            if (isHFoodAndMedical(isNullString(parmaters.get("V_DOME")))) {
+                items = b2BMallMapper.updatefindHFoodAndMedical_keyset(in_parmaters);
+            } else {
+                items = b2BMallMapper.updatefind_keyset(in_parmaters);
+            }
+
+            boolean hasNext = false;
+
+            if (items.size() > limit) {
+                hasNext = true;
+                items = items.subList(0, limit);
+            }
+
+            String nextUpDatetime = null;
+            String nextIcode = null;
+
+            if (!items.isEmpty()) {
+                ProductItemDto last = items.get(items.size() - 1);
+                nextUpDatetime = last.getUp_datetime();
+                nextIcode = last.getIcode();
+            }
+
+//            List<ProductItemDto> items = b2BMallMapper.updatefind(in_parmaters);
+
+            if (items == null || items.size() == 0) {
+                items = new ArrayList<>();
+                items.add(new ProductItemDto());
+                return ProductResultDto.builder()
+                        .total_count("0")
+                        .total_page("0")
+                        .current_page(isNullString(in_parmaters.get("V_PAGE")))
+                        .message("0")
+                        .items(items)
+                        .hasNext(hasNext)
+                        .next_up_datetime(nextUpDatetime)
+                        .next_icode(nextIcode)
+                        .build();
+            } else {
+                return ProductResultDto.builder()
+                        .total_count(isNullString(count))
+                        .total_page(isNullString(togalpage))
+                        .current_page(isNullString(in_parmaters.get("V_PAGE")))
+                        .message("1")
+                        .items(items)
+                        .hasNext(hasNext)
+                        .next_up_datetime(nextUpDatetime)
+                        .next_icode(nextIcode)
+                        .build();
+            }
+        } catch (Exception ex) {
+            return ProductResultDto.builder()
+                    .message(ex.getMessage())
+                    .build();
+        }
+    }
+
+    @GetMapping("updatefind_keyset_get")
+    public ProductResultDto updatefind_keyset_get(@RequestParam Map<String, Object> parmaters,
+                                                  HttpServletResponse response) {
+        try {
+            HttpCacheControl.setDefault(response);
+            
+            HashMap<String, Object> in_parmaters = new HashMap<>();
+            in_parmaters.put("V_DOME", isNullString(parmaters.get("V_DOME")));
+            in_parmaters.put("V_SDATE", isNullString(parmaters.get("V_SDATE")));
+            in_parmaters.put("V_EDATE", isNullString(parmaters.get("V_EDATE")));
+            in_parmaters.put("V_PAGE", isNullIntParse(parmaters.get("V_PAGE")));
+
+            int page = isNullIntParse(parmaters.get("V_PAGE"));
+            int togalpage = 0;
+            double totalcount = 0;
+            int count = 0;
+            int limit = 1000;
+
+            if (page == 1) {
+                totalcount = b2BMallMapper.updatecount(in_parmaters);
+                count = (int) totalcount;
+                togalpage = (int) Math.ceil((totalcount) / 1000);
+            }
+
+            String lastUpDatetime = isNullString(parmaters.get("V_LAST_UP_DATETIME"));
+            String lastIcode = isNullString(parmaters.get("V_LAST_ICODE"));
+            in_parmaters.put("V_LAST_UP_DATETIME", lastUpDatetime.isEmpty() ? null : lastUpDatetime);
+            in_parmaters.put("V_LAST_ICODE", lastIcode.isEmpty() ? null : lastIcode);
+            in_parmaters.put("V_LIMIT", limit);
+
+            List<ProductItemDto> items = new ArrayList<>();
+            if (isHFoodAndMedical(isNullString(parmaters.get("V_DOME")))) {
+                items = b2BMallMapper.updatefindHFoodAndMedical_keyset(in_parmaters);
+            } else {
+                items = b2BMallMapper.updatefind_keyset(in_parmaters);
+            }
+
+            boolean hasNext = false;
+
+            if (items.size() > limit) {
+                hasNext = true;
+                items = items.subList(0, limit);
+            }
+
+            String nextUpDatetime = null;
+            String nextIcode = null;
+
+            if (!items.isEmpty()) {
+                ProductItemDto last = items.get(items.size() - 1);
+                nextUpDatetime = last.getUp_datetime();
+                nextIcode = last.getIcode();
+            }
+
+//            List<ProductItemDto> items = b2BMallMapper.updatefind(in_parmaters);
+
+            if (items == null || items.size() == 0) {
+                items = new ArrayList<>();
+                items.add(new ProductItemDto());
+                return ProductResultDto.builder()
+                        .total_count("0")
+                        .total_page("0")
+                        .current_page(isNullString(in_parmaters.get("V_PAGE")))
+                        .message("0")
+                        .items(items)
+                        .hasNext(hasNext)
+                        .next_up_datetime(nextUpDatetime)
+                        .next_icode(nextIcode)
+                        .build();
+            } else {
+                return ProductResultDto.builder()
+                        .total_count(isNullString(count))
+                        .total_page(isNullString(togalpage))
+                        .current_page(isNullString(in_parmaters.get("V_PAGE")))
+                        .message("1")
+                        .items(items)
+                        .hasNext(hasNext)
+                        .next_up_datetime(nextUpDatetime)
+                        .next_icode(nextIcode)
+                        .build();
+            }
+        } catch (Exception ex) {
+            return ProductResultDto.builder()
+                    .message(ex.getMessage())
+                    .build();
+        }
+    }
+
+    @PostMapping("winner_info")
+    public WinnerResultDto winner_info(@RequestBody @Valid Map<String, Object> parmaters) {
+        try {
+            return winnerService.getWinnerInfoPost(parmaters);
+        } catch (Exception ex) {
+            return WinnerResultDto.builder()
+                                  .message(ex.getMessage())
+                                  .build();
+        }
+    }
+
+    @GetMapping("winner_info_get")
+    public WinnerResultDto winner_info_get(@RequestParam Map<String, Object> parmaters,
+                                           HttpServletResponse response) {
+        try {
+            return winnerService.getWinnerInfoGet(parmaters, response);
+        } catch (Exception ex) {
+            return WinnerResultDto.builder()
+                                  .message(ex.getMessage())
+                                  .build();
+        }
+    }
+
+    @GetMapping("winner_info_get_v3")
+    public WinnerResultDto winner_info_get_v3(@RequestParam Map<String, Object> parmaters,
+                                           HttpServletResponse response) {
+        try {
+            return winnerService.getWinnerInfoGet_v3(parmaters, response);
+        } catch (Exception ex) {
+            return WinnerResultDto.builder()
+                                  .message(ex.getMessage())
+                                  .build();
+        }
+    }
+
+    
+    @PostMapping("winner_group_id")
+    public WinnerResultDto winner_group_id(@RequestBody JsonNode body) {
+        try {
+            return winnerService.getWinnerGroupIdPost(body);
+
+        } catch (Exception ex) {
+            return WinnerResultDto.builder()
+                    .message(ex.getMessage())
+                    .build();
+        }
+    }
+
+    
+    @GetMapping("winner_group_id_get")
+    public WinnerResultDto winner_group_id_get(@RequestParam Map<String, Object> parmaters,
+                                           HttpServletResponse response) {
+        try {
+            return winnerService.getWinnerGroupIdGet(parmaters, response);
+
+        } catch (Exception ex) {
+            return WinnerResultDto.builder()
+                    .message(ex.getMessage())
+                    .build();
         }
     }
 

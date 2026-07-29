@@ -1,0 +1,35 @@
+### b2bmall 상품 조회
+POST http://localhost:8080/api/v1/b2bmall/find
+Content-Type: application/json
+
+{
+  "V_DOME": "SHOPPRODINFO_DOMEGGOOK",
+  "V_SDATE": "2010-01-01 00:00:00",
+  "V_EDATE": "2099-12-31 23:59:59",
+  "V_CID_TYPE": "",
+  "V_ES_CODE": "",
+  "V_MIN_AMOUNT": 0,
+  "V_MAX_AMOUNT": 0,
+  "V_DELIVERY_AMOUNT_MIN": 0,
+  "V_DELIVERY_AMOUNT_MAX": 0,
+  "V_RDELIVERY_AMOUNT_MIN": 0,
+  "V_RDELIVERY_AMOUNT_MAX": 0,
+  "V_IS_OVERSEAS": "",
+  "V_LIST_OPTION_USE": "",
+  "V_VENDER_M_CODE_TYPE": "",
+  "V_VENDER_M_CODE": "",
+  "V_ICODE_TYPE": "0",
+  "V_ICODE_ARR": "{42045070}",
+  # "V_ICODE_ARR": "{42045070'',''61350220}",
+  # "V_ICODE_ARR": "{61350220'',''61350221'',''61350222}",
+  "V_Q": "",
+  "V_IS_TAX": "",
+  "V_IS_RETURN": "",
+  "V_IS_LIMIT": "",
+  "V_DELIVERY_TYPE": "",
+  "V_ADULT": "",
+  "V_STATUS": "",
+  "V_IS_MEDICAL": "",
+  "V_IS_H_FOOD": "",
+  "V_PAGE": 1
+}

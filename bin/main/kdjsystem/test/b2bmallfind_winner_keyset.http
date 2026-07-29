@@ -1,0 +1,42 @@
+### b2bmall 상품 조회
+POST http://localhost:8080/api/v1/b2bmall/find_winner_keyset
+Content-Type: application/json
+
+{
+#   "V_DOME": "shopprodinfo_ownerclan",
+  "V_DOME": "shopprodinfo_domeggook",
+  "V_SDATE": "2026-03-03 00:00:00",
+  "V_EDATE": "2026-03-05 13:59:59",
+  "V_CID_TYPE": "",
+  "V_ES_CODE": "",
+  "V_MIN_AMOUNT": 0,
+  "V_MAX_AMOUNT": 0,
+  "V_DELIVERY_AMOUNT_MIN": 0,
+  "V_DELIVERY_AMOUNT_MAX": 0,
+  "V_RDELIVERY_AMOUNT_MIN": 0,
+  "V_RDELIVERY_AMOUNT_MAX": 0,
+  "V_IS_OVERSEAS": "",
+  "V_LIST_OPTION_USE": "",
+  "V_VENDER_M_CODE_TYPE": "",
+  "V_VENDER_M_CODE": "",
+  "V_ICODE_TYPE": "0",
+  "V_ICODE_ARR": "",
+  # "V_ICODE_ARR": "{42045070}",
+  # "V_ICODE_ARR": "{42045070'',''61350220}",
+  # "V_ICODE_ARR": "{61350220'',''61350221'',''61350222}",
+  "V_Q": "",
+  "V_IS_TAX": "",
+  "V_IS_RETURN": "",
+  "V_IS_LIMIT": "",
+  "V_DELIVERY_TYPE": "",
+  "V_ADULT": "",
+  "V_STATUS": "",
+  "V_IS_MEDICAL": "",
+  "V_IS_H_FOOD": "",
+  "V_PAGE": 1,
+#   "V_LAST_REG_DATETIME": null,
+#   "V_LAST_ICODE": null,
+  "V_LAST_REG_DATETIME": "2026-03-03 00:00:00",
+  "V_LAST_ICODE": "54923449",
+  "V_LIMIT": 1000
+}

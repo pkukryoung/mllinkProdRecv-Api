@@ -49,10 +49,10 @@ public class B2BMallController {
             acquired = productUpdateRequests.tryAcquire(PRODUCT_UPDATE_ACQUIRE_WAIT_SECONDS, java.util.concurrent.TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new ProductUpdateUnavailableException("?곹뭹 ?섏젙?ы빆 議고쉶媛 ?쇱옟?⑸땲?? ?좎떆 ???ㅼ떆 ?쒕룄??二쇱꽭??");
+            throw new ProductUpdateUnavailableException("상품 수정사항 조회가 밀려 있습니다. 잠시 후 다시 시도해 주세요.");
         }
         if (!acquired) {
-            throw new ProductUpdateUnavailableException("?곹뭹 ?섏젙?ы빆 議고쉶媛 ?쇱옟?⑸땲?? ?좎떆 ???ㅼ떆 ?쒕룄??二쇱꽭??");
+            throw new ProductUpdateUnavailableException("상품 수정사항 조회가 밀려 있습니다. 잠시 후 다시 시도해 주세요.");
         }
 
         try {
@@ -61,7 +61,7 @@ public class B2BMallController {
             for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
                 if (cause instanceof SQLException && "57014".equals(((SQLException) cause).getSQLState())) {
                     log.warn("Product update query canceled (SQLSTATE 57014)");
-                    throw new ProductUpdateUnavailableException("?곹뭹 ?섏젙?ы빆 議고쉶 ?쒓컙??珥덇낵?섏뿀?듬땲?? ?좎떆 ???ㅼ떆 ?쒕룄??二쇱꽭??");
+                    throw new ProductUpdateUnavailableException("상품 수정사항 조회 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.");
                 }
             }
             return ProductResultDto.builder().message(failure.getMessage()).build();
@@ -95,12 +95,12 @@ public class B2BMallController {
             in_parmaters.put("V_ES_CODE", isNullString(parmaters.get("V_ES_CODE")));
             in_parmaters.put("V_MIN_AMOUNT", isNullIntParse(parmaters.get("V_MIN_AMOUNT")));
             in_parmaters.put("V_MAX_AMOUNT", isNullIntParse(parmaters.get("V_MAX_AMOUNT")));
-            in_parmaters.put("V_DELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MIN")));//諛곗넚鍮?
-            in_parmaters.put("V_DELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MAX")));//諛곗넚鍮?
-            in_parmaters.put("V_RDELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MIN")));//諛섑뭹諛곗넚鍮?
-            in_parmaters.put("V_RDELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MAX")));//諛섑뭹諛곗넚鍮?
-            in_parmaters.put("V_IS_OVERSEAS", isNullString(parmaters.get("V_IS_OVERSEAS")));//?댁쇅吏곷같?≪쑀臾?
-            in_parmaters.put("V_LIST_OPTION_USE", isNullString(parmaters.get("V_LIST_OPTION_USE")));//?듭뀡?좊Т
+            in_parmaters.put("V_DELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MIN")));//배송비
+            in_parmaters.put("V_DELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MAX")));//배송비
+            in_parmaters.put("V_RDELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MIN")));//반품배송비
+            in_parmaters.put("V_RDELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MAX")));//반품배송비
+            in_parmaters.put("V_IS_OVERSEAS", isNullString(parmaters.get("V_IS_OVERSEAS")));//해외직배송유무
+            in_parmaters.put("V_LIST_OPTION_USE", isNullString(parmaters.get("V_LIST_OPTION_USE")));//옵션유무
             in_parmaters.put("V_VENDER_M_CODE_TYPE", isNullString(parmaters.get("V_VENDER_M_CODE_TYPE")));
             in_parmaters.put("V_VENDER_M_CODE", isNullString(parmaters.get("V_VENDER_M_CODE")));
             in_parmaters.put("V_ICODE_TYPE", isNullString(parmaters.get("V_ICODE_TYPE")));
@@ -211,12 +211,12 @@ public class B2BMallController {
             in_parmaters.put("V_ES_CODE", isNullString(parmaters.get("V_ES_CODE")));
             in_parmaters.put("V_MIN_AMOUNT", isNullIntParse(parmaters.get("V_MIN_AMOUNT")));
             in_parmaters.put("V_MAX_AMOUNT", isNullIntParse(parmaters.get("V_MAX_AMOUNT")));
-            in_parmaters.put("V_DELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MIN")));//諛곗넚鍮?
-            in_parmaters.put("V_DELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MAX")));//諛곗넚鍮?
-            in_parmaters.put("V_RDELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MIN")));//諛섑뭹諛곗넚鍮?
-            in_parmaters.put("V_RDELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MAX")));//諛섑뭹諛곗넚鍮?
-            in_parmaters.put("V_IS_OVERSEAS", isNullString(parmaters.get("V_IS_OVERSEAS")));//?댁쇅吏곷같?≪쑀臾?
-            in_parmaters.put("V_LIST_OPTION_USE", isNullString(parmaters.get("V_LIST_OPTION_USE")));//?듭뀡?좊Т
+            in_parmaters.put("V_DELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MIN")));//배송비
+            in_parmaters.put("V_DELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MAX")));//배송비
+            in_parmaters.put("V_RDELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MIN")));//반품배송비
+            in_parmaters.put("V_RDELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MAX")));//반품배송비
+            in_parmaters.put("V_IS_OVERSEAS", isNullString(parmaters.get("V_IS_OVERSEAS")));//해외직배송유무
+            in_parmaters.put("V_LIST_OPTION_USE", isNullString(parmaters.get("V_LIST_OPTION_USE")));//옵션유무
             in_parmaters.put("V_VENDER_M_CODE_TYPE", isNullString(parmaters.get("V_VENDER_M_CODE_TYPE")));
             in_parmaters.put("V_VENDER_M_CODE", isNullString(parmaters.get("V_VENDER_M_CODE")));
             in_parmaters.put("V_ICODE_TYPE", isNullString(parmaters.get("V_ICODE_TYPE")));
@@ -326,12 +326,12 @@ public class B2BMallController {
             in_parmaters.put("V_ES_CODE", isNullString(parmaters.get("V_ES_CODE")));
             in_parmaters.put("V_MIN_AMOUNT", isNullIntParse(parmaters.get("V_MIN_AMOUNT")));
             in_parmaters.put("V_MAX_AMOUNT", isNullIntParse(parmaters.get("V_MAX_AMOUNT")));
-            in_parmaters.put("V_DELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MIN")));//諛곗넚鍮?
-            in_parmaters.put("V_DELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MAX")));//諛곗넚鍮?
-            in_parmaters.put("V_RDELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MIN")));//諛섑뭹諛곗넚鍮?
-            in_parmaters.put("V_RDELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MAX")));//諛섑뭹諛곗넚鍮?
-            in_parmaters.put("V_IS_OVERSEAS", isNullString(parmaters.get("V_IS_OVERSEAS")));//?댁쇅吏곷같?≪쑀臾?
-            in_parmaters.put("V_LIST_OPTION_USE", isNullString(parmaters.get("V_LIST_OPTION_USE")));//?듭뀡?좊Т
+            in_parmaters.put("V_DELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MIN")));//배송비
+            in_parmaters.put("V_DELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MAX")));//배송비
+            in_parmaters.put("V_RDELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MIN")));//반품배송비
+            in_parmaters.put("V_RDELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MAX")));//반품배송비
+            in_parmaters.put("V_IS_OVERSEAS", isNullString(parmaters.get("V_IS_OVERSEAS")));//해외직배송유무
+            in_parmaters.put("V_LIST_OPTION_USE", isNullString(parmaters.get("V_LIST_OPTION_USE")));//옵션유무
             in_parmaters.put("V_VENDER_M_CODE_TYPE", isNullString(parmaters.get("V_VENDER_M_CODE_TYPE")));
             in_parmaters.put("V_VENDER_M_CODE", isNullString(parmaters.get("V_VENDER_M_CODE")));
             in_parmaters.put("V_ICODE_TYPE", isNullString(parmaters.get("V_ICODE_TYPE")));
@@ -444,12 +444,12 @@ public class B2BMallController {
             in_parmaters.put("V_ES_CODE", isNullString(parmaters.get("V_ES_CODE")));
             in_parmaters.put("V_MIN_AMOUNT", isNullIntParse(parmaters.get("V_MIN_AMOUNT")));
             in_parmaters.put("V_MAX_AMOUNT", isNullIntParse(parmaters.get("V_MAX_AMOUNT")));
-            in_parmaters.put("V_DELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MIN")));//諛곗넚鍮?
-            in_parmaters.put("V_DELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MAX")));//諛곗넚鍮?
-            in_parmaters.put("V_RDELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MIN")));//諛섑뭹諛곗넚鍮?
-            in_parmaters.put("V_RDELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MAX")));//諛섑뭹諛곗넚鍮?
-            in_parmaters.put("V_IS_OVERSEAS", isNullString(parmaters.get("V_IS_OVERSEAS")));//?댁쇅吏곷같?≪쑀臾?
-            in_parmaters.put("V_LIST_OPTION_USE", isNullString(parmaters.get("V_LIST_OPTION_USE")));//?듭뀡?좊Т
+            in_parmaters.put("V_DELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MIN")));//배송비
+            in_parmaters.put("V_DELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_DELIVERY_AMOUNT_MAX")));//배송비
+            in_parmaters.put("V_RDELIVERY_AMOUNT_MIN", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MIN")));//반품배송비
+            in_parmaters.put("V_RDELIVERY_AMOUNT_MAX", isNullIntParse(parmaters.get("V_RDELIVERY_AMOUNT_MAX")));//반품배송비
+            in_parmaters.put("V_IS_OVERSEAS", isNullString(parmaters.get("V_IS_OVERSEAS")));//해외직배송유무
+            in_parmaters.put("V_LIST_OPTION_USE", isNullString(parmaters.get("V_LIST_OPTION_USE")));//옵션유무
             in_parmaters.put("V_VENDER_M_CODE_TYPE", isNullString(parmaters.get("V_VENDER_M_CODE_TYPE")));
             in_parmaters.put("V_VENDER_M_CODE", isNullString(parmaters.get("V_VENDER_M_CODE")));
             in_parmaters.put("V_ICODE_TYPE", isNullString(parmaters.get("V_ICODE_TYPE")));

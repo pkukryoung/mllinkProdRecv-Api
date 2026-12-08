@@ -57,4 +57,43 @@ public interface FamilyMapper {
             + "  cast(#{V_FAMILY_CODES_ARR, jdbcType=VARCHAR} as text[]), '', 1, #{V_PAGE_SIZE}, true) kp on kp.family_code = c.code "
             + "order by c.ord")
     List<kdjsystem.mllink.dto.b2bmall.FamilyCodeRowDto> findFamilyByCodes(Map<String, Object> parameters);
+
+    @Select("WITH requested AS (SELECT unnest(CAST(#{codes} AS text[])) AS code), "
+            + "matches AS ( "
+            + "  SELECT r.code, m.family_code, m.opt_no "
+            + "    FROM requested r JOIN mlinkdw.variant_family_member m "
+            + "      ON split_part(r.code, '-', 1) = m.family_code "
+            + "     AND r.code = m.family_code || '-' || CASE WHEN m.opt_no < 10 THEN '0' ELSE '' END || m.opt_no::text "
+            + "   WHERE m.status = 'ACTIVE' "
+            + "  UNION "
+            + "  SELECT r.code, m.family_code, m.opt_no "
+            + "    FROM requested r JOIN mlinkdw.variant_family_member m "
+            + "      ON left(r.code, 3) = 'DMM' AND m.icodes @> ARRAY[substr(r.code, 4)] "
+            + "    JOIN mlinkdw.variant_family f ON f.family_code = m.family_code AND f.dome_code = 'DMM' "
+            + "   WHERE m.status = 'ACTIVE' "
+            + "  UNION "
+            + "  SELECT r.code, s.family_code, s.opt_no "
+            + "    FROM requested r JOIN mlinkdw.variant_family_supply s "
+            // icode 자체에 이미 몰 접두사가 들어있는 도매(오너클랜 W/알테쇼핑 AZ/창고미미 OH/허브셀러 HS/신상마켓 TS/도비즌 DS)는
+            // dome_code를 또 붙이면 안 된다(예: OWN+W0024B0 = "OWNW0024B0" 오판). 2026-12-03 확인(mlinkdw.variant_family_supply
+            // 실데이터 + CLAUDE.md "접두사 없음" 표): 이 6개 도매는 icode 그대로가 실제 판매자상품코드다.
+            + "      ON r.code = (CASE s.dome_code "
+            + "                    WHEN '3MR' THEN '3MRO' "
+            + "                    WHEN 'OWN' THEN '' WHEN 'ATZ' THEN '' WHEN 'CHG' THEN '' "
+            + "                    WHEN 'Hub' THEN '' WHEN 'SIN' THEN '' WHEN 'TOB' THEN '' "
+            + "                    ELSE s.dome_code END) || s.icode "
+            + "    JOIN mlinkdw.variant_family_member m ON m.family_code = s.family_code AND m.opt_no = s.opt_no "
+            + "   WHERE m.status = 'ACTIVE' "
+            + ") "
+            + "SELECT m.family_code "
+            + "  FROM matches m JOIN mlinkdw.variant_family f ON f.family_code = m.family_code "
+            + " WHERE f.status = 'ACTIVE' "
+            + " GROUP BY m.family_code "
+            + "HAVING count(*) = #{count} AND count(DISTINCT m.code) = #{count} "
+            + "   AND count(DISTINCT m.opt_no) = #{count} "
+            + "   AND (SELECT count(*) FROM mlinkdw.variant_family_member a "
+            + "         WHERE a.family_code = m.family_code AND a.status = 'ACTIVE') = #{count} "
+            + " ORDER BY m.family_code LIMIT 2 ")
+    List<String> findFamilyByOptionCodes(Map<String, Object> parameters);
+
 }

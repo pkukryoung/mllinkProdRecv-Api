@@ -329,7 +329,7 @@ public interface B2BMallMapper {
                     "#{V_SDATE, mode=IN, jdbcType=VARCHAR, javaType=String },  \n" +
                     "#{V_EDATE, mode=IN, jdbcType=VARCHAR, javaType=String }) }"
     )
-    @Options(statementType = StatementType.CALLABLE)
+    @Options(statementType = StatementType.CALLABLE, timeout = 300) // 2026-12-02: itsm2 복제본 콜드캐시 대응(기존 25초는 콜드 읽기 1분+보다 짧아 매번 타임아웃, 최대 5분까지 허용)
     Integer updatecount(Map<String, Object> parameters);
 
 }

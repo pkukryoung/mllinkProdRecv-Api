@@ -356,4 +356,33 @@ public class FamilyService {
     private static int nz(Integer v) {
         return v == null ? 0 : v;
     }
+
+    public Map<String, Object> findByOptionCodes(Map<String, Object> parameters) {
+        List<String> codes = toList(parameters.get("V_OPTION_CODES"));
+        Set<String> unique = new LinkedHashSet<>(codes);
+        if (codes.size() < 2 || codes.size() > 200 || unique.size() != codes.size()
+                || codes.stream().anyMatch(code -> !SAFE_ICODE.matcher(code).matches())) {
+            return optionCodeLookupError("옵션상품코드를 2~200개 입력해 주세요. 중복 코드는 사용할 수 없습니다.");
+        }
+        Map<String, Object> in = new HashMap<>();
+        in.put("codes", "{" + String.join(",", unique) + "}");
+        in.put("count", unique.size());
+        try {
+            Map<String, Object> result = new HashMap<>();
+            result.put("code", "0");
+            result.put("familyCodes", familyMapper.findFamilyByOptionCodes(in));
+            return result;
+        } catch (Exception error) {
+            log.error("find_family_by_option_codes failed", error);
+            return optionCodeLookupError("패밀리 상품코드 조회에 실패했습니다.");
+        }
+    }
+
+
+    private static Map<String, Object> optionCodeLookupError(String message) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("code", "1");
+        result.put("message", message);
+        return result;
+    }
 }

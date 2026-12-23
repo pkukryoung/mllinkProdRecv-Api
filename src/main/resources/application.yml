@@ -62,6 +62,13 @@ spring:
     username: pooluser
     password: 1111 
 
+# 2026-12-11 오래 걸리는 YWAPI 조회(B2BMallMapper)만 원본으로 보낸다 - itsm2 PgBouncer 의 pgtest2_primary 별칭
+# (복제본 디스크 포화 대응, YwapiDataSourceConfig 참고). 이 줄을 지우면 예전처럼 모든 조회가 위 연결 하나를 쓴다.
+mllink:
+  ywapi-datasource:
+    url: jdbc:postgresql://149.202.61.64:6432/pgtest2_primary?prepareThreshold=0
+    maximum-pool-size: 10
+
 
 # 테스트용
 # spring:

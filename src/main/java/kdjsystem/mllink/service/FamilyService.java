@@ -74,7 +74,35 @@ public class FamilyService {
     private static final int MAX_PAGE_SIZE = 500;
     private static final int MAX_KEYWORD = 50;
 
+    public FamilyResultDto search(Map<String, Object> parameters) {
+        String type = str(parameters.get("V_SEARCH_TYPE"));
+        if (!Arrays.asList("NAME", "FAMILY_CODE", "CATEGORY", "PRODUCT_CODE").contains(type)) {
+            return error("지원하지 않는 옵션묶음 검색 조건입니다.");
+        }
+        Set<String> terms = new LinkedHashSet<>();
+        for (String input : toList(parameters.get("V_SEARCH_TERMS"))) {
+            if (input.length() > MAX_KEYWORD) return error("검색어는 항목당 50자 이내로 입력해 주세요.");
+            String term = input;
+            if ("FAMILY_CODE".equals(type) || "PRODUCT_CODE".equals(type)) {
+                term = term.toUpperCase(Locale.ROOT);
+                if (!("FAMILY_CODE".equals(type) ? FAM_CODE : SAFE_ICODE).matcher(term).matches()) {
+                    return error("검색할 코드 형식을 확인해 주세요.");
+                }
+            } else {
+                term = escapeLike(term);
+            }
+            terms.add(term);
+            if (terms.size() > 100) return error("검색어는 한 번에 100개까지 입력할 수 있습니다.");
+        }
+        if (terms.isEmpty()) return error("검색어를 입력해 주세요.");
+        return find(parameters, type, new ArrayList<>(terms));
+    }
+
     public FamilyResultDto find(Map<String, Object> p) {
+        return find(p, null, Collections.emptyList());
+    }
+
+    private FamilyResultDto find(Map<String, Object> p, String searchType, List<String> terms) {
         try {
             // 도매몰 범위
             LinkedHashSet<String> domes = new LinkedHashSet<>();
@@ -94,9 +122,12 @@ public class FamilyService {
             if (!DOME_TABLE.containsKey(dome)) {
                 return error("알 수 없는 V_DOME: " + dome);
             }
-            // 단건 재조회: 중복 제거, 한 번에 최대 MAX_PAGE_SIZE 개(인증 없는 공개 경로라 상한 필수)
+            if (searchType != null && !"DMM".equals(dome)) {
+                return error("옵션묶음 검색은 도매매 패밀리에 적용됩니다.");
+            }
+            // 코드 지정 재조회는 기존 수신·품절 확인 API에서만 적용한다.
             LinkedHashSet<String> codeSet = new LinkedHashSet<>();
-            for (String c : toList(p.get("V_FAMILY_CODES"))) {
+            for (String c : searchType == null ? toList(p.get("V_FAMILY_CODES")) : Collections.<String>emptyList()) {
                 if (!FAM_CODE.matcher(c).matches()) {
                     return error("잘못된 패밀리 코드: " + c);
                 }
@@ -114,7 +145,7 @@ public class FamilyService {
             if (keyword.length() > MAX_KEYWORD) {
                 keyword = keyword.substring(0, MAX_KEYWORD);
             }
-            keyword = keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+            keyword = escapeLike(keyword);
             if (!codes.isEmpty()) {   // 코드 지정이면 다른 필터 무시, 한 번에
                 page = 1;
                 size = codes.size();
@@ -132,8 +163,20 @@ public class FamilyService {
             long t0 = System.currentTimeMillis();
             List<FamilyRowDto> rows;
             List<FamilyCodeRowDto> codeRows = null;
-            if (codes.isEmpty()) {
+            int total;
+            if (searchType != null) {
+                in.put("searchType", searchType);
+                in.put("terms", terms);
+                in.put("offset", (long) (page - 1) * size);
+                List<FamilyRowDto> searched = familyMapper.searchFamilies(in);
+                total = searched.isEmpty() ? 0 : nz(searched.get(0).getSearch_total_count());
+                rows = new ArrayList<>();
+                for (FamilyRowDto row : searched) {
+                    if (row.getFamily_code() != null) rows.add(row);
+                }
+            } else if (codes.isEmpty()) {
                 rows = familyMapper.findFamilyKeyset(in);
+                total = nz(familyMapper.countFamilies(in));
             } else {   // 코드 지정: 계획 결과와 상태를 한 SQL 문(같은 시점)으로
                 codeRows = familyMapper.findFamilyByCodes(in);
                 rows = new ArrayList<>();
@@ -142,12 +185,12 @@ public class FamilyService {
                         rows.add(r);
                     }
                 }
+                total = rows.size();
             }
             // 총건수 = 함수가 페이지를 나누는 기준(도매몰·적격·ACTIVE·키워드)과 같은 조건의 수.
             // 함수는 이 기준으로 page_size 개를 먼저 자른 뒤 셀러 범위로 계획을 짜서 일부를 빼므로, 한 페이지 결과가
             // page_size 보다 적거나 0개여도 다음 페이지는 있을 수 있다. 그래서 has_next 를 "결과 수 < page_size"로 판단하면
             // 중간에 멈춘다 → 총 페이지 수(유한) 기준으로 둔다. 빈 페이지가 끝없이 나오지는 않는다.
-            int total = codes.isEmpty() ? nz(familyMapper.countFamilies(in)) : rows.size();
             long t1 = System.currentTimeMillis();
 
             Map<String, ProductItemDto> detail = loadDetails(dome, rows);
@@ -313,6 +356,10 @@ public class FamilyService {
         JsonNode src = r.getOption_sources() == null ? null : objectMapper.readTree(r.getOption_sources());
         it.setOption_sources(src);
         return it;
+    }
+
+    private static String escapeLike(String term) {
+        return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     private static FamilyResultDto error(String msg) {

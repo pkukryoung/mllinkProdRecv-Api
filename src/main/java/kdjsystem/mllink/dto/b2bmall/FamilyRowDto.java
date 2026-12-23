@@ -23,5 +23,6 @@ public class FamilyRowDto {
     private Integer plan_total;     // 계획 총액(배송비 포함)
     private Integer n_options;      // 옵션 수
     private String select_option;   // 도매 원본과 같은 형식 "[색상]\n블랙==8900=0=0=0\n…"
+    private Integer search_total_count; // 필터 조회 전용
     private String option_sources;  // jsonb 문자열: 옵션별 원 도매 코드·업체·가격·추가금
 }

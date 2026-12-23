@@ -35,6 +35,11 @@ public class FamilyController {
         return familyService.find(parameters);
     }
 
+    @PostMapping("search_family_keyset")
+    public FamilyResultDto searchFamilyKeyset(@RequestBody Map<String, Object> parameters) {
+        return familyService.search(parameters);
+    }
+
     @PostMapping("find_family_by_option_codes")
     public Map<String, Object> findFamilyByOptionCodes(@RequestBody Map<String, Object> parameters) {
         return familyService.findByOptionCodes(parameters);
